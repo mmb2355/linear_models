@@ -90,3 +90,41 @@ broom::glance(fit)
 ```
 
 * because Manhattan had the highest frequency, it is ordered at 1 and the reference group
+
+## diagnostics
+
+```{r}
+nyc_airbnb |> 
+  modelr::add_residuals(fit) |> 
+  ggplot(aes(x = borough, y = resid)) +
+  geom_violin() +
+  ylim(-500, 1000)
+
+nyc_airbnb |> 
+  modelr::add_residuals(fit) |> 
+  ggplot(aes(x = stars, y = resid)) +
+  geom_point() +
+  facet_wrap(. ~ borough)
+```
+
+* residuals is based on the model fit (ex. 9.47 = 9.47% higher than intended fit for that observation)
+
+## hypothesis tests
+
+```{r}
+fit |> 
+  broom::tidy()
+```
+
+* this does t-test by default
+
+### what about significance of `borough`?
+
+```{r}
+fit_null = lm(price ~ stars, data = nyc_airbnb)
+fit_alt = lm(price ~ stars + borough, data = nyc_airbnb)
+
+anova(fit_null, fit_alt) |> 
+  broom::tidy()
+```
+
