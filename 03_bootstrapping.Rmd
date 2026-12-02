@@ -1,0 +1,84 @@
+---
+title: "Bootstrapping"
+output: github_document
+date: "2026-11-19"
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r, include = FALSE}
+library(tidyverse)
+library(mgcv)
+library(p8105.datasets)
+
+set.seed(1)
+```
+
+## simulate data
+
+```{r}
+n_samp = 250
+
+sim_df_const = 
+  tibble(
+    x = rnorm(n_samp, 1, 1),
+    error = rnorm(n_samp, 0, 1),
+    y = 2 + 3 * x + error
+  )
+
+sim_df_nonconst = sim_df_const |> 
+  mutate(
+  error = error * .75 * x,
+  y = 2 + 3 * x + error
+)
+```
+
+### plot datasets
+
+```{r}
+sim_df_const |> 
+  ggplot(aes(x = x, y = y)) +
+  geom_point() +
+  geom_smooth(method = "lm")
+
+sim_df_nonconst |> 
+  ggplot(aes(x = x, y = y)) +
+  geom_point() +
+  geom_smooth(method = "lm")
+```
+
+* in the sim_df_nonconst, there is a lot of uncertainty in the plot near the ends, violates linear regression rules...why we need a bootstrap
+
+```{r}
+lm(y ~ x, data = sim_df_const) |> broom::tidy()
+lm(y ~ x, data = sim_df_nonconst) |> broom::tidy()
+```
+
+## draw one bootstrap sample
+
+```{r}
+boot_sample = function(df){
+  
+  sample_frac(df, replace = TRUE) |> 
+    arrange(x)
+  
+}
+```
+
+### check if this works
+
+```{r}
+boot_sample(sim_df_nonconst) |> 
+  ggplot(aes(x = x, y = y)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm") +
+  ylim(-5, 16)
+```
+
+* sample_frac(): draws sample of proportion of dataset
+
+```{r}
+boot_sample(sim_df_nonconst) |> 
+  lm(y ~ x, data = _) |> 
+  broom::tidy()
+```
