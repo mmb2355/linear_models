@@ -243,3 +243,71 @@ sim_df_nonconst |>
     ##   <chr>         <dbl>
     ## 1 (Intercept)  0.0793
     ## 2 x            0.104
+
+## revist nyc airbnb
+
+``` r
+data("nyc_airbnb")
+
+nyc_airbnb = 
+  nyc_airbnb |> 
+  mutate(stars = review_scores_location / 2) |> 
+  rename(
+    borough = neighbourhood_group,
+    neighborhood = neighbourhood) |> 
+  filter(borough != "Staten Island") |> 
+  select(price, stars, borough, neighborhood, room_type)
+```
+
+``` r
+nyc_airbnb |> 
+  ggplot(aes(x = stars, y = price)) +
+  geom_point()
+```
+
+    ## Warning: Removed 9962 rows containing missing values or values outside the scale range
+    ## (`geom_point()`).
+
+![](03_bootstrapping_files/figure-gfm/unnamed-chunk-16-1.png)<!-- -->
+
+``` r
+nyc_airbnb |> 
+  filter(borough == "Manhattan") |> 
+  drop_na(stars) |> 
+  ggplot(aes(x = stars, y = price)) +
+  geom_point()
+```
+
+![](03_bootstrapping_files/figure-gfm/unnamed-chunk-17-1.png)<!-- -->
+
+``` r
+nyc_airbnb |> 
+  filter(borough == "Manhattan") |> 
+  drop_na(stars) |> 
+  modelr::bootstrap(n = 1000) |> 
+  mutate(
+    models = map(strap, \(df) lm(price ~ stars + room_type, data = df)),
+    results = map(models, broom::tidy)) |> 
+  select(results) |> 
+  unnest(results) |> 
+  filter(term == "stars") |> 
+  ggplot(aes(x = estimate)) + geom_density()
+```
+
+![](03_bootstrapping_files/figure-gfm/unnamed-chunk-18-1.png)<!-- -->
+
+### compare this to `lm`
+
+``` r
+nyc_airbnb |> 
+  filter(borough == "Manhattan") |> 
+  drop_na(stars) |> 
+  lm(price ~ stars, data = _) |> 
+  broom::tidy()
+```
+
+    ## # A tibble: 2 × 5
+    ##   term        estimate std.error statistic  p.value
+    ##   <chr>          <dbl>     <dbl>     <dbl>    <dbl>
+    ## 1 (Intercept)    -34.3     22.9      -1.50 1.35e- 1
+    ## 2 stars           43.3      4.78      9.07 1.39e-19
