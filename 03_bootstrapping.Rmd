@@ -143,21 +143,26 @@ boot_results |>
 
 ## bootstrap using `modelr`
 
+```{r}
+boot_straps = 
+  sim_df_nonconst |> 
+  modelr::bootstrap(n = 1000)
+
+boot_straps |> pull(strap) |> nth(1) |> as_tibble()
+```
+
+
 ### can we simplify anything? yes
 
 ```{r}
 sim_df_nonconst |> 
-  bootstrap(1000, id = "strap_number") |> 
+  modelr::bootstrap(n = 1000) |> 
   mutate(
-    models = map(.x = strap, ~lm(y ~ x, data = .x)),
-    results = map(models, broom::tidy)
-  ) |> 
-  select(strap_number, results) |> 
+    models = map(strap, \(df) lm(y ~ x, data = df) ),
+    results = map(models, broom::tidy)) |> 
+  select(-strap, -models) |> 
   unnest(results) |> 
   group_by(term) |> 
-  summarize(
-    mean_est = mean(estimate),
-    sd_est = sd(estimate)
-  )
+  summarize(boot_se = sd(estimate))
 ```
 
